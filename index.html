@@ -5,18 +5,473 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Okul İdare Günlük Rapor</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #f1f5f9; }
-    iframe {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: none;
-    }
+    :root { --primary: #2563eb; --primary-dark: #1d4ed8; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --danger: #dc2626; --ok: #16a34a; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .login-box { max-width: 380px; margin: 50px auto; background: var(--card); padding: 26px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; }
+    .login-box h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .login-box p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+    input, textarea, button { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border); font-size: 0.95rem; margin-bottom: 10px; }
+    input:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    button { background: var(--primary); color: white; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--primary-dark); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); flex-wrap: wrap; gap: 8px; }
+    .role-tag { font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; background: #dbeafe; color: #1e40af; margin-left: 6px; }
+    .btn-sm { width: auto; padding: 6px 12px; margin: 0; font-size: 0.85rem; }
+    .q-card { background: var(--card); padding: 14px 16px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .q-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 10px; display: block; }
+    .radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .radio-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.9rem; background: #f8fafc; }
+    .radio-btn input { width: auto; margin: 0; }
+    .radio-btn.selected-no { border-color: var(--ok); background: #f0fdf4; color: #166534; }
+    .radio-btn.selected-yes { border-color: var(--danger); background: #fef2f2; color: #991b1b; }
+    .desc-wrap { margin-top: 10px; }
+    .desc-toolbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+    .mic-btn { width: auto; padding: 6px 12px; margin: 0; font-size: 0.82rem; border-radius: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; display: inline-flex; align-items: center; gap: 5px; }
+    .mic-btn:hover { background: #dbeafe; }
+    .mic-btn.recording { background: #dc2626; color: #ffffff; border-color: #dc2626; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+    .desc-box { margin-top: 0; margin-bottom: 0; resize: vertical; min-height: 68px; border-color: #fca5a5; background: #fffafb; }
+    .filter-bar { display: flex; align-items: center; gap: 10px; background: var(--card); padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); flex-wrap: wrap; }
+    .filter-bar input[type="date"] { width: auto; margin: 0; padding: 7px 12px; }
+    .table-wrap { overflow-x: auto; background: var(--card); border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 16px; }
+    table.matrix { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 0.9rem; }
+    table.matrix th, table.matrix td { border: 1px solid var(--border); padding: 10px 12px; vertical-align: middle; }
+    table.matrix th { background: #1e293b; color: white; font-weight: 600; text-align: center; }
+    table.matrix th:first-child { text-align: left; background: #0f172a; width: 45%; }
+    table.matrix tr:nth-child(even) { background: #f8fafc; }
+    .cell-yes { background: #fef2f2 !important; color: #dc2626; font-weight: 700; text-align: center; }
+    .cell-no { color: #16a34a; font-weight: 600; text-align: center; }
+    .cell-empty { color: #94a3b8; text-align: center; font-style: italic; font-size: 0.82rem; }
+    .admin-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tab-btn { background: var(--card); color: var(--text); border: 1.5px solid var(--border); padding: 10px 6px; margin: 0; border-radius: 10px; font-size: 0.9rem; text-align: center; }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal-card { background: var(--card); width: 100%; max-width: 360px; padding: 22px; border-radius: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .report-card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 12px; border-left: 5px solid var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .report-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
+    .report-row { padding: 6px 0; border-bottom: 1px dashed #f1f5f9; font-size: 0.9rem; }
+    .ans-yes { color: var(--danger); font-weight: 700; }
+    .ans-no { color: var(--ok); font-weight: 600; }
+    .hidden { display: none !important; }
+    .loader { text-align: center; padding: 20px; color: var(--muted); }
+    .error-msg { color: var(--danger); font-size: 0.85rem; margin-bottom: 10px; }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbzWA-az5MbT7INGNy0Gq2Yea0_7s0wtlI2kyWtOpAf0TXsnUdj5J58ee7BSOeUHtnSj/exec" allow="fullscreen"></iframe>
+<div class="container">
+  <div id="loginScreen" class="login-box">
+    <h2>🏫 Okul İdare Günlük Rapor</h2>
+    <p>Kullanıcı adınız ve şifrenizle giriş yapın.</p>
+    <div id="loginError" class="error-msg hidden"></div>
+    <input type="text" id="usernameInput" placeholder="Kullanıcı Adı (örn: Deniz, Şebnem, Özkan)">
+    <input type="password" id="passwordInput" placeholder="Şifre">
+    <button id="loginBtn" onclick="giris()">Giriş Yap</button>
+  </div>
+
+  <div id="appScreen" class="hidden">
+    <div class="topbar">
+      <div><strong id="userNameDisplay"></strong><span id="userRoleDisplay" class="role-tag"></span></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn-sm" style="background:#f1f5f9; color:#334155;" onclick="sifreModalAc()">🔑 Şifre</button>
+        <button class="btn-sm" style="background:#e0f2fe; color:#0369a1;" onclick="verileriYukle()">🔄 Yenile</button>
+        <button class="btn-sm" style="background:#fee2e2; color:#991b1b;" onclick="cikis()">Çıkış</button>
+      </div>
+    </div>
+
+    <div id="adminFormArea">
+      <div id="questionsContainer"></div>
+      <div id="formError" class="error-msg hidden"></div>
+      <button id="saveBtn" onclick="raporuGonder()" style="padding:14px; font-size:1rem; margin-bottom:20px;">💾 Günlük Raporu Kaydet</button>
+    </div>
+
+    <div class="filter-bar">
+      <strong style="font-size:0.9rem;">📅 Tarih:</strong>
+      <input type="date" id="dateFilter" onchange="ekraniGuncelle()">
+      <button class="btn-sm" style="background:#e2e8f0; color:#1e293b;" onclick="tarihiSifirla()">Tümü / En Son</button>
+    </div>
+
+    <div id="loader" class="loader hidden">Veriler yükleniyor...</div>
+
+    <div id="managerMatrixArea" class="hidden">
+      <h3 style="margin: 4px 0 10px; font-size: 1rem;">📊 Özet Durum Tablosu (Sadece Var / Yok)</h3>
+      <div class="table-wrap" id="matrixContainer"></div>
+
+      <h3 style="margin: 14px 0 8px; font-size: 1rem;">🔍 Ayrıntılarını Görmek İstediğiniz İdareciyi Seçin:</h3>
+      <div class="admin-tabs">
+        <button class="tab-btn" onclick="idareciSec('Deniz', this)">Deniz</button>
+        <button class="tab-btn" onclick="idareciSec('Şebnem', this)">Şebnem</button>
+        <button class="tab-btn" onclick="idareciSec('Elif', this)">Elif</button>
+      </div>
+    </div>
+
+    <div id="individualListArea">
+      <h3 id="listTitle" style="margin: 8px 0; font-size: 1rem;">📋 Kayıtlı Raporlar</h3>
+      <div id="reportList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="passModal" class="modal-bg hidden">
+  <div class="modal-card">
+    <h3 style="margin:0 0 12px;">🔑 Şifre Değiştir</h3>
+    <div id="passMsg" class="error-msg hidden"></div>
+    <input type="password" id="oldPass" placeholder="Mevcut Şifreniz">
+    <input type="password" id="newPass" placeholder="Yeni Şifreniz">
+    <div style="display:flex; gap:8px;">
+      <button id="passSaveBtn" onclick="sifreKaydet()">Kaydet</button>
+      <button style="background:#e2e8f0; color:#334155;" onclick="sifreModalKapat()">İptal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ⚠️ https://script.google.com/macros/s/AKfycbzWA-az5MbT7INGNy0Gq2Yea0_7s0wtlI2kyWtOpAf0TXsnUdj5J58ee7BSOeUHtnSj/exec
+  const API_URL = "https://script.google.com/macros/s/AKfycbzWA-az5MbT7INGNy0Gq2Yea0_7s0wtlI2kyWtOpAf0TXsnUdj5J58ee7BSOeUHtnSj/exec";
+
+  async function apiCagir(veri) {
+    const yanit = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(veri)
+    });
+    return await yanit.json();
+  }
+
+  const SORULAR = [
+    { metin: "1- Sağlık birimini gerektirecek bir sağlık problemi var mı?", kisa: "1. Sağlık Problemi", hayir: "Yok", evet: "Var" },
+    { metin: "2- Disiplin soruşturması gereken bir olay var mı?", kisa: "2. Disiplin Olayı", hayir: "Yok", evet: "Var" },
+    { metin: "3- Öğretmen devamsızlık ya da geç kalma var mı?", kisa: "3. Öğretmen Devamsızlık/Geç Kalma", hayir: "Yok", evet: "Var" },
+    { metin: "4- 2 günü geçen öğrenci devamsızlığı var mı?", kisa: "4. 2 Günü Geçen Öğrenci Devamsızlığı", hayir: "Yok", evet: "Var" },
+    { metin: "5- Veli görüşmesi yaptınız mı?", kisa: "5. Veli Görüşmesi", hayir: "Hayır", evet: "Evet" },
+    { metin: "6- Öğretmenler tarafından rehberliğe öğrenci gönderildi mi?", kisa: "6. Rehberliğe Gönderilen Öğrenci", hayir: "Hayır", evet: "Evet" },
+    { metin: "7- Nöbette, yemekhanede ve serviste bir sıkıntı yaşandı mı?", kisa: "7. Nöbet / Yemekhane / Servis", hayir: "Hayır", evet: "Evet" },
+    { metin: "8- Okulda yaptığınız iş ve işlemler var mı?", kisa: "8. Okulda Yapılan İş ve İşlemler", hayir: "Yok", evet: "Var" }
+  ];
+  const IDARECILER = ["Deniz", "Şebnem", "Elif"];
+
+  let aktifKullanici = null;
+  let tumRaporlar = [];
+  let seciliIdareci = null;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let aktifTanima = null;
+  let aktifMikrofonIndex = null;
+
+  document.getElementById("passwordInput").addEventListener("keypress", e => { if (e.key === "Enter") giris(); });
+
+  function bugunISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function sorulariCiz(mevcutRapor) {
+    const alan = document.getElementById("questionsContainer");
+    const btn = document.getElementById("saveBtn");
+    alan.innerHTML = "";
+
+    if (mevcutRapor) {
+      alan.innerHTML = `<div style="background:#fef3c7; color:#92400e; padding:10px 14px; border-radius:10px; margin-bottom:12px; font-size:0.88rem; font-weight:600;">ℹ️ Bugün (${mevcutRapor.tarih}) için raporunuz mevcut. Değişiklik yapıp güncelleyebilirsiniz.</div>`;
+      btn.textContent = "🔄 Bugünkü Raporu Güncelle";
+      btn.style.background = "#d97706";
+    } else {
+      btn.textContent = "💾 Günlük Raporu Kaydet";
+      btn.style.background = "var(--primary)";
+    }
+
+    SORULAR.forEach((s, i) => {
+      let evetMi = false, aciklamaMetni = "";
+      if (mevcutRapor && mevcutRapor.cevaplar[i]) {
+        const ham = mevcutRapor.cevaplar[i];
+        if (ham.startsWith("Var") || ham.startsWith("Evet")) {
+          evetMi = true;
+          const eslesme = ham.match(/\((.*)\)/s);
+          aciklamaMetni = eslesme ? eslesme[1] : "";
+        }
+      }
+      alan.innerHTML += `
+        <div class="q-card">
+          <span class="q-title">${s.metin}</span>
+          <div class="radio-group">
+            <label class="radio-btn ${!evetMi ? 'selected-no' : ''}" id="lbl_no_${i}">
+              <input type="radio" name="q_${i}" value="${s.hayir}" ${!evetMi ? 'checked' : ''} onchange="secimDegisti(${i}, false)"> ${s.hayir}
+            </label>
+            <label class="radio-btn ${evetMi ? 'selected-yes' : ''}" id="lbl_yes_${i}">
+              <input type="radio" name="q_${i}" value="${s.evet}" ${evetMi ? 'checked' : ''} onchange="secimDegisti(${i}, true)"> ${s.evet}
+            </label>
+          </div>
+          <div id="desc_wrap_${i}" class="desc-wrap ${!evetMi ? 'hidden' : ''}">
+            <div class="desc-toolbar">
+              <button type="button" id="mic_btn_${i}" class="mic-btn" onclick="sesliYazToggle(${i})">🎙️ Sesle Yaz</button>
+            </div>
+            <textarea id="desc_${i}" class="desc-box" placeholder="Lütfen detay/açıklama yazınız veya 'Sesle Yaz' butonuna basıp konuşunuz...">${aciklamaMetni}</textarea>
+          </div>
+        </div>`;
+    });
+  }
+
+  function sesliYazToggle(i) {
+    if (!SpeechRecognition) {
+      alert("Tarayıcınız sesle yazma özelliğini desteklemiyor. Lütfen Google Chrome veya güncel bir mobil tarayıcı kullanın.");
+      return;
+    }
+    if (aktifTanima && aktifMikrofonIndex === i) { aktifTanima.stop(); return; }
+    if (aktifTanima) { aktifTanima.stop(); }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "tr-TR";
+    recognition.interimResults = false;
+    recognition.continuous = true;
+
+    const btn = document.getElementById(`mic_btn_${i}`);
+    const textarea = document.getElementById(`desc_${i}`);
+
+    recognition.onstart = () => {
+      aktifTanima = recognition;
+      aktifMikrofonIndex = i;
+      btn.classList.add("recording");
+      btn.textContent = "⏹️ Dinleniyor... (Durdur)";
+    };
+
+    recognition.onresult = (event) => {
+      let yeniMetin = "";
+      for (let k = event.resultIndex; k < event.results.length; k++) {
+        if (event.results[k].isFinal) yeniMetin += event.results[k][0].transcript + " ";
+      }
+      if (yeniMetin.trim()) {
+        const mevcut = textarea.value.trim();
+        textarea.value = mevcut ? (mevcut + " " + yeniMetin.trim()) : yeniMetin.trim();
+      }
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === "not-allowed") {
+        alert("Mikrofon izni reddedildi. Lütfen adres çubuğunun solundaki kilit/ayar simgesinden mikrofon izni verin.");
+      }
+    };
+
+    recognition.onend = () => {
+      btn.classList.remove("recording");
+      btn.textContent = "🎙️ Sesle Yaz";
+      if (aktifMikrofonIndex === i) { aktifTanima = null; aktifMikrofonIndex = null; }
+    };
+
+    recognition.start();
+  }
+
+  function secimDegisti(i, evetMi) {
+    const wrap = document.getElementById(`desc_wrap_${i}`);
+    const desc = document.getElementById(`desc_${i}`);
+    const lblNo = document.getElementById(`lbl_no_${i}`);
+    const lblYes = document.getElementById(`lbl_yes_${i}`);
+    if (evetMi) {
+      wrap.classList.remove("hidden"); lblYes.classList.add("selected-yes"); lblNo.classList.remove("selected-no");
+    } else {
+      if (aktifTanima && aktifMikrofonIndex === i) aktifTanima.stop();
+      wrap.classList.add("hidden"); desc.value = ""; lblNo.classList.add("selected-no"); lblYes.classList.remove("selected-yes");
+    }
+  }
+
+  async function giris() {
+    const k = document.getElementById("usernameInput").value;
+    const s = document.getElementById("passwordInput").value;
+    const err = document.getElementById("loginError");
+    const btn = document.getElementById("loginBtn");
+    if (!k || !s) { err.textContent = "Kullanıcı adı ve şifre girin."; err.classList.remove("hidden"); return; }
+
+    btn.disabled = true; btn.textContent = "Açılıyor..."; err.classList.add("hidden");
+    try {
+      const res = await apiCagir({ islem: "girisYap", kullaniciAdi: k, sifre: s });
+      btn.disabled = false; btn.textContent = "Giriş Yap";
+      if (!res.ok) { err.textContent = res.mesaj; err.classList.remove("hidden"); return; }
+      aktifKullanici = res.kullanici;
+      tumRaporlar = res.liste || [];
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("userNameDisplay").textContent = "👤 " + aktifKullanici.isim;
+      document.getElementById("dateFilter").value = "";
+      seciliIdareci = null;
+
+      if (aktifKullanici.rol === "yonetici") {
+        document.getElementById("userRoleDisplay").textContent = "Yönetici Rapor Ekranı";
+        document.getElementById("adminFormArea").classList.add("hidden");
+        document.getElementById("managerMatrixArea").classList.remove("hidden");
+        document.getElementById("individualListArea").classList.add("hidden");
+      } else {
+        document.getElementById("userRoleDisplay").textContent = "İdareci";
+        document.getElementById("adminFormArea").classList.remove("hidden");
+        document.getElementById("managerMatrixArea").classList.add("hidden");
+        document.getElementById("individualListArea").classList.remove("hidden");
+        sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
+      }
+      ekraniGuncelle();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Giriş Yap";
+      err.textContent = "Bağlantı hatası oluştu. API adresini kontrol edin.";
+      err.classList.remove("hidden");
+    }
+  }
+
+  function cikis() {
+    if (aktifTanima) aktifTanima.stop();
+    aktifKullanici = null;
+    document.getElementById("passwordInput").value = "";
+    document.getElementById("appScreen").classList.add("hidden");
+    document.getElementById("loginScreen").classList.remove("hidden");
+  }
+
+  async function verileriYukle() {
+    document.getElementById("loader").classList.remove("hidden");
+    try {
+      const liste = await apiCagir({ islem: "raporlariGetir", kullanici: aktifKullanici });
+      document.getElementById("loader").classList.add("hidden");
+      tumRaporlar = liste;
+      if (aktifKullanici.rol === "idareci") {
+        sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
+      }
+      ekraniGuncelle();
+    } catch (e) {
+      document.getElementById("loader").classList.add("hidden");
+      alert("Veriler yenilenirken hata oluştu.");
+    }
+  }
+
+  function tarihiSifirla() {
+    document.getElementById("dateFilter").value = "";
+    ekraniGuncelle();
+  }
+
+  function idareciSec(isim, btn) {
+    seciliIdareci = isim;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("individualListArea").classList.remove("hidden");
+    document.getElementById("listTitle").textContent = `📋 ${isim} - Ayrıntılı Rapor Geçmişi`;
+    ekraniGuncelle();
+  }
+
+  function ekraniGuncelle() {
+    const seciliTarih = document.getElementById("dateFilter").value;
+    const filtreli = seciliTarih ? tumRaporlar.filter(r => r.isoTarih === seciliTarih) : tumRaporlar;
+    if (aktifKullanici.rol === "yonetici") {
+      matrisTablosuCiz(filtreli, seciliTarih);
+      if (seciliIdareci) bireyselKartlariCiz(filtreli.filter(r => r.idareci === seciliIdareci));
+    } else {
+      bireyselKartlariCiz(filtreli);
+    }
+  }
+
+  function matrisTablosuCiz(liste, seciliTarih) {
+    const kutu = document.getElementById("matrixContainer");
+    const idareciRaporu = {};
+    IDARECILER.forEach(isim => { idareciRaporu[isim] = liste.find(r => r.idareci === isim) || null; });
+
+    let html = `<table class="matrix"><thead><tr><th>Sorular ${seciliTarih ? '(' + seciliTarih.split('-').reverse().join('.') + ')' : '(En Son Girişler)'}</th>`;
+    IDARECILER.forEach(isim => {
+      const r = idareciRaporu[isim];
+      const saat = r ? `<div style="font-size:0.7rem; font-weight:400; color:#cbd5e1; margin-top:2px;">${r.tarih.split(' ')[0]}</div>` : '';
+      html += `<th>${isim}${saat}</th>`;
+    });
+    html += `</tr></thead><tbody>`;
+
+    SORULAR.forEach((s, idx) => {
+      html += `<tr><td><strong>${s.kisa}</strong></td>`;
+      IDARECILER.forEach(isim => {
+        const r = idareciRaporu[isim];
+        if (!r) { html += `<td class="cell-empty">-</td>`; }
+        else {
+          const kisaYanit = (r.cevaplar[idx] || "-").split(" (")[0];
+          const uyari = (kisaYanit === "Var" || kisaYanit === "Evet");
+          html += `<td class="${uyari ? 'cell-yes' : 'cell-no'}">${kisaYanit}</td>`;
+        }
+      });
+      html += `</tr>`;
+    });
+    kutu.innerHTML = html + `</tbody></table>`;
+  }
+
+  function bireyselKartlariCiz(liste) {
+    const alan = document.getElementById("reportList");
+    alan.innerHTML = "";
+    if (liste.length === 0) { alan.innerHTML = '<div class="loader">Bu seçime ait kayıt bulunamadı.</div>'; return; }
+    liste.forEach(r => {
+      const silBtn = aktifKullanici.rol === "idareci" ? `<button class="btn-sm" style="background:#fee2e2; color:#991b1b;" onclick="sil('${r.id}')">🗑️ Sil</button>` : "";
+      const maddeler = r.cevaplar.map((c, i) => {
+        const uyari = c.startsWith("Var") || c.startsWith("Evet");
+        return `<div class="report-row"><strong>${SORULAR[i].kisa}:</strong> <span class="${uyari ? 'ans-yes' : 'ans-no'}">${c}</span></div>`;
+      }).join("");
+      alan.innerHTML += `<div class="report-card"><div class="report-head"><span><strong>👤 ${r.idareci}</strong> • 🕒 ${r.tarih}</span>${silBtn}</div>${maddeler}</div>`;
+    });
+  }
+
+  async function raporuGonder() {
+    if (aktifTanima) aktifTanima.stop();
+    const err = document.getElementById("formError");
+    const cevaplar = [];
+    for (let i = 0; i < SORULAR.length; i++) {
+      const secili = document.querySelector(`input[name="q_${i}"]:checked`).value;
+      const aciklama = document.getElementById(`desc_${i}`).value.trim();
+      const evetSecildi = (secili === "Var" || secili === "Evet");
+      if (evetSecildi && !aciklama) {
+        err.textContent = `${i + 1}. soruda "${secili}" seçtiniz, lütfen açıklama kısmını doldurun.`;
+        err.classList.remove("hidden"); return;
+      }
+      cevaplar.push(evetSecildi ? `${secili} (${aciklama})` : secili);
+    }
+    err.classList.add("hidden");
+    const btn = document.getElementById("saveBtn");
+    btn.disabled = true; btn.textContent = "İşleniyor...";
+
+    try {
+      const res = await apiCagir({ islem: "raporKaydet", kullanici: aktifKullanici, cevaplar: cevaplar });
+      btn.disabled = false;
+      tumRaporlar = res.liste;
+      sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
+      ekraniGuncelle();
+      alert(res.durum === "guncellendi" ? "Bugünkü raporunuz güncellendi!" : "Günlük raporunuz kaydedildi!");
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "💾 Günlük Raporu Kaydet";
+      alert("Rapor kaydedilirken bağlantı hatası oluştu.");
+    }
+  }
+
+  async function sil(id) {
+    if (!confirm("Bu raporu silmek istediğinize emin misiniz?")) return;
+    document.getElementById("loader").classList.remove("hidden");
+    try {
+      const liste = await apiCagir({ islem: "raporSil", kullanici: aktifKullanici, id: id });
+      document.getElementById("loader").classList.add("hidden");
+      tumRaporlar = liste;
+      sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
+      ekraniGuncelle();
+    } catch (e) {
+      document.getElementById("loader").classList.add("hidden");
+      alert("Silme işlemi sırasında hata oluştu.");
+    }
+  }
+
+  function sifreModalAc() { document.getElementById("oldPass").value = ""; document.getElementById("newPass").value = ""; document.getElementById("passMsg").classList.add("hidden"); document.getElementById("passModal").classList.remove("hidden"); }
+  function sifreModalKapat() { document.getElementById("passModal").classList.add("hidden"); }
+
+  async function sifreKaydet() {
+    const eski = document.getElementById("oldPass").value;
+    const yeni = document.getElementById("newPass").value;
+    const msg = document.getElementById("passMsg");
+    const btn = document.getElementById("passSaveBtn");
+    if (!eski || !yeni) { msg.textContent = "İki alanı da doldurun."; msg.classList.remove("hidden"); return; }
+    btn.disabled = true; btn.textContent = "Kaydediliyor...";
+    try {
+      const res = await apiCagir({ islem: "sifreDegistir", kAdi: aktifKullanici.kAdi, eskiSifre: eski, yeniSifre: yeni });
+      btn.disabled = false; btn.textContent = "Kaydet";
+      if (!res.ok) { msg.textContent = res.mesaj; msg.classList.remove("hidden"); return; }
+      alert(res.mesaj); sifreModalKapat();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Kaydet";
+      msg.textContent = "Bağlantı hatası oluştu."; msg.classList.remove("hidden");
+    }
+  }
+</script>
 </body>
 </html>
