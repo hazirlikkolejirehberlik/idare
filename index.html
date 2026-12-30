@@ -27,13 +27,7 @@
     .radio-btn input { width: auto; margin: 0; }
     .radio-btn.selected-no { border-color: var(--ok); background: #f0fdf4; color: #166534; }
     .radio-btn.selected-yes { border-color: var(--danger); background: #fef2f2; color: #991b1b; }
-    .desc-wrap { margin-top: 10px; }
-    .desc-toolbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
-    .mic-btn { width: auto; padding: 6px 12px; margin: 0; font-size: 0.82rem; border-radius: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; display: inline-flex; align-items: center; gap: 5px; }
-    .mic-btn:hover { background: #dbeafe; }
-    .mic-btn.recording { background: #dc2626; color: #ffffff; border-color: #dc2626; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
-    .desc-box { margin-top: 0; margin-bottom: 0; resize: vertical; min-height: 68px; border-color: #fca5a5; background: #fffafb; }
+    .desc-box { margin-top: 10px; margin-bottom: 0; resize: vertical; min-height: 68px; border-color: #fca5a5; background: #fffafb; }
     .filter-bar { display: flex; align-items: center; gap: 10px; background: var(--card); padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); flex-wrap: wrap; }
     .filter-bar input[type="date"] { width: auto; margin: 0; padding: 7px 12px; }
     .table-wrap { overflow-x: auto; background: var(--card); border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 16px; }
@@ -128,18 +122,6 @@
 </div>
 
 <script>
-  // ⚠️ https://script.google.com/macros/s/AKfycbzWA-az5MbT7INGNy0Gq2Yea0_7s0wtlI2kyWtOpAf0TXsnUdj5J58ee7BSOeUHtnSj/exec
-  const API_URL = "https://script.google.com/macros/s/AKfycbzWA-az5MbT7INGNy0Gq2Yea0_7s0wtlI2kyWtOpAf0TXsnUdj5J58ee7BSOeUHtnSj/exec";
-
-  async function apiCagir(veri) {
-    const yanit = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(veri)
-    });
-    return await yanit.json();
-  }
-
   const SORULAR = [
     { metin: "1- Sağlık birimini gerektirecek bir sağlık problemi var mı?", kisa: "1. Sağlık Problemi", hayir: "Yok", evet: "Var" },
     { metin: "2- Disiplin soruşturması gereken bir olay var mı?", kisa: "2. Disiplin Olayı", hayir: "Yok", evet: "Var" },
@@ -155,10 +137,6 @@
   let aktifKullanici = null;
   let tumRaporlar = [];
   let seciliIdareci = null;
-
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let aktifTanima = null;
-  let aktifMikrofonIndex = null;
 
   document.getElementById("passwordInput").addEventListener("keypress", e => { if (e.key === "Enter") giris(); });
 
@@ -202,79 +180,23 @@
               <input type="radio" name="q_${i}" value="${s.evet}" ${evetMi ? 'checked' : ''} onchange="secimDegisti(${i}, true)"> ${s.evet}
             </label>
           </div>
-          <div id="desc_wrap_${i}" class="desc-wrap ${!evetMi ? 'hidden' : ''}">
-            <div class="desc-toolbar">
-              <button type="button" id="mic_btn_${i}" class="mic-btn" onclick="sesliYazToggle(${i})">🎙️ Sesle Yaz</button>
-            </div>
-            <textarea id="desc_${i}" class="desc-box" placeholder="Lütfen detay/açıklama yazınız veya 'Sesle Yaz' butonuna basıp konuşunuz...">${aciklamaMetni}</textarea>
-          </div>
+          <textarea id="desc_${i}" class="desc-box ${!evetMi ? 'hidden' : ''}" placeholder="Lütfen detay/açıklama yazınız...">${aciklamaMetni}</textarea>
         </div>`;
     });
   }
 
-  function sesliYazToggle(i) {
-    if (!SpeechRecognition) {
-      alert("Tarayıcınız sesle yazma özelliğini desteklemiyor. Lütfen Google Chrome veya güncel bir mobil tarayıcı kullanın.");
-      return;
-    }
-    if (aktifTanima && aktifMikrofonIndex === i) { aktifTanima.stop(); return; }
-    if (aktifTanima) { aktifTanima.stop(); }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = "tr-TR";
-    recognition.interimResults = false;
-    recognition.continuous = true;
-
-    const btn = document.getElementById(`mic_btn_${i}`);
-    const textarea = document.getElementById(`desc_${i}`);
-
-    recognition.onstart = () => {
-      aktifTanima = recognition;
-      aktifMikrofonIndex = i;
-      btn.classList.add("recording");
-      btn.textContent = "⏹️ Dinleniyor... (Durdur)";
-    };
-
-    recognition.onresult = (event) => {
-      let yeniMetin = "";
-      for (let k = event.resultIndex; k < event.results.length; k++) {
-        if (event.results[k].isFinal) yeniMetin += event.results[k][0].transcript + " ";
-      }
-      if (yeniMetin.trim()) {
-        const mevcut = textarea.value.trim();
-        textarea.value = mevcut ? (mevcut + " " + yeniMetin.trim()) : yeniMetin.trim();
-      }
-    };
-
-    recognition.onerror = (event) => {
-      if (event.error === "not-allowed") {
-        alert("Mikrofon izni reddedildi. Lütfen adres çubuğunun solundaki kilit/ayar simgesinden mikrofon izni verin.");
-      }
-    };
-
-    recognition.onend = () => {
-      btn.classList.remove("recording");
-      btn.textContent = "🎙️ Sesle Yaz";
-      if (aktifMikrofonIndex === i) { aktifTanima = null; aktifMikrofonIndex = null; }
-    };
-
-    recognition.start();
-  }
-
   function secimDegisti(i, evetMi) {
-    const wrap = document.getElementById(`desc_wrap_${i}`);
     const desc = document.getElementById(`desc_${i}`);
     const lblNo = document.getElementById(`lbl_no_${i}`);
     const lblYes = document.getElementById(`lbl_yes_${i}`);
     if (evetMi) {
-      wrap.classList.remove("hidden"); lblYes.classList.add("selected-yes"); lblNo.classList.remove("selected-no");
+      desc.classList.remove("hidden"); lblYes.classList.add("selected-yes"); lblNo.classList.remove("selected-no");
     } else {
-      if (aktifTanima && aktifMikrofonIndex === i) aktifTanima.stop();
-      wrap.classList.add("hidden"); desc.value = ""; lblNo.classList.add("selected-no"); lblYes.classList.remove("selected-yes");
+      desc.classList.add("hidden"); desc.value = ""; lblNo.classList.add("selected-no"); lblYes.classList.remove("selected-yes");
     }
   }
 
-  async function giris() {
+  function giris() {
     const k = document.getElementById("usernameInput").value;
     const s = document.getElementById("passwordInput").value;
     const err = document.getElementById("loginError");
@@ -282,8 +204,7 @@
     if (!k || !s) { err.textContent = "Kullanıcı adı ve şifre girin."; err.classList.remove("hidden"); return; }
 
     btn.disabled = true; btn.textContent = "Açılıyor..."; err.classList.add("hidden");
-    try {
-      const res = await apiCagir({ islem: "girisYap", kullaniciAdi: k, sifre: s });
+    google.script.run.withSuccessHandler(res => {
       btn.disabled = false; btn.textContent = "Giriş Yap";
       if (!res.ok) { err.textContent = res.mesaj; err.classList.remove("hidden"); return; }
       aktifKullanici = res.kullanici;
@@ -307,35 +228,26 @@
         sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
       }
       ekraniGuncelle();
-    } catch (e) {
-      btn.disabled = false; btn.textContent = "Giriş Yap";
-      err.textContent = "Bağlantı hatası oluştu. API adresini kontrol edin.";
-      err.classList.remove("hidden");
-    }
+    }).girisYap(k, s);
   }
 
   function cikis() {
-    if (aktifTanima) aktifTanima.stop();
     aktifKullanici = null;
     document.getElementById("passwordInput").value = "";
     document.getElementById("appScreen").classList.add("hidden");
     document.getElementById("loginScreen").classList.remove("hidden");
   }
 
-  async function verileriYukle() {
+  function verileriYukle() {
     document.getElementById("loader").classList.remove("hidden");
-    try {
-      const liste = await apiCagir({ islem: "raporlariGetir", kullanici: aktifKullanici });
+    google.script.run.withSuccessHandler(liste => {
       document.getElementById("loader").classList.add("hidden");
       tumRaporlar = liste;
       if (aktifKullanici.rol === "idareci") {
         sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
       }
       ekraniGuncelle();
-    } catch (e) {
-      document.getElementById("loader").classList.add("hidden");
-      alert("Veriler yenilenirken hata oluştu.");
-    }
+    }).raporlariGetir(aktifKullanici);
   }
 
   function tarihiSifirla() {
@@ -406,8 +318,7 @@
     });
   }
 
-  async function raporuGonder() {
-    if (aktifTanima) aktifTanima.stop();
+  function raporuGonder() {
     const err = document.getElementById("formError");
     const cevaplar = [];
     for (let i = 0; i < SORULAR.length; i++) {
@@ -424,53 +335,41 @@
     const btn = document.getElementById("saveBtn");
     btn.disabled = true; btn.textContent = "İşleniyor...";
 
-    try {
-      const res = await apiCagir({ islem: "raporKaydet", kullanici: aktifKullanici, cevaplar: cevaplar });
+    google.script.run.withSuccessHandler(res => {
       btn.disabled = false;
       tumRaporlar = res.liste;
       sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
       ekraniGuncelle();
       alert(res.durum === "guncellendi" ? "Bugünkü raporunuz güncellendi!" : "Günlük raporunuz kaydedildi!");
-    } catch (e) {
-      btn.disabled = false; btn.textContent = "💾 Günlük Raporu Kaydet";
-      alert("Rapor kaydedilirken bağlantı hatası oluştu.");
-    }
+    }).raporKaydet(aktifKullanici, cevaplar);
   }
 
-  async function sil(id) {
+  function sil(id) {
     if (!confirm("Bu raporu silmek istediğinize emin misiniz?")) return;
     document.getElementById("loader").classList.remove("hidden");
-    try {
-      const liste = await apiCagir({ islem: "raporSil", kullanici: aktifKullanici, id: id });
+    google.script.run.withSuccessHandler(liste => {
       document.getElementById("loader").classList.add("hidden");
       tumRaporlar = liste;
       sorulariCiz(tumRaporlar.find(r => r.isoTarih === bugunISO()) || null);
       ekraniGuncelle();
-    } catch (e) {
-      document.getElementById("loader").classList.add("hidden");
-      alert("Silme işlemi sırasında hata oluştu.");
-    }
+    }).raporSil(aktifKullanici, id);
   }
 
   function sifreModalAc() { document.getElementById("oldPass").value = ""; document.getElementById("newPass").value = ""; document.getElementById("passMsg").classList.add("hidden"); document.getElementById("passModal").classList.remove("hidden"); }
   function sifreModalKapat() { document.getElementById("passModal").classList.add("hidden"); }
 
-  async function sifreKaydet() {
+  function sifreKaydet() {
     const eski = document.getElementById("oldPass").value;
     const yeni = document.getElementById("newPass").value;
     const msg = document.getElementById("passMsg");
     const btn = document.getElementById("passSaveBtn");
     if (!eski || !yeni) { msg.textContent = "İki alanı da doldurun."; msg.classList.remove("hidden"); return; }
     btn.disabled = true; btn.textContent = "Kaydediliyor...";
-    try {
-      const res = await apiCagir({ islem: "sifreDegistir", kAdi: aktifKullanici.kAdi, eskiSifre: eski, yeniSifre: yeni });
+    google.script.run.withSuccessHandler(res => {
       btn.disabled = false; btn.textContent = "Kaydet";
       if (!res.ok) { msg.textContent = res.mesaj; msg.classList.remove("hidden"); return; }
       alert(res.mesaj); sifreModalKapat();
-    } catch (e) {
-      btn.disabled = false; btn.textContent = "Kaydet";
-      msg.textContent = "Bağlantı hatası oluştu."; msg.classList.remove("hidden");
-    }
+    }).sifreDegistir(aktifKullanici.kAdi, eski, yeni);
   }
 </script>
 </body>
